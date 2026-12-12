@@ -1,0 +1,13 @@
+---
+description: CodePDF 3-tool MCP rules for creating, editing, and sharing PDF templates and code
+globs:
+alwaysApply: false
+---
+
+# CodePDF MCP Rules
+
+When the user asks to create, edit, preview, or share a PDF template or PDF generation code:
+
+1. **Create (`create_template`):** Inspect the current project codebase first (TS vs. JS, ESM vs. CommonJS, manifests, framework, **where PDF generation executes** — `browser`/`'use client'` vs `node-server`/Next.js Route Handler vs `serverless-edge`/Workers/Lambda — existing PDF helpers/libraries, domain models/types, and test directory) and pass `techStack` (including `framework` & `environment`) + `projectContext` (auto-detected locally in stdio) so CodePDF selects a compatible library (e.g. `pdf-lib` for Next.js client-side/Edge, `@react-pdf/renderer` for Next.js Route Handlers with `serverExternalPackages`) and surfaces caveats. Separate static content from dynamic `{{var}}` fields/tables, and structure template code into **one file kept in the same folder as `.pdftemplate`** (`codeStructure: "file"`, default) or **one dedicated per-template folder** (`codeStructure: "folder"`). If writing PDF tests, ALWAYS place them in a **separate folder** (`projectLayout.testsFolder`, default `<testDir>/pdf` or `tests/pdf`, never inside the template folder). Save BOTH `.pdftemplate` (`pdftemplateFile.contentBase64` → `pdftemplateFile.suggestedPath`) and generated code (`codeFile.suggestedPath`) over remote HTTP (local stdio saves both automatically).
+2. **Edit (`edit_template`):** Check for an existing `*.pdftemplate` file first (**Path A**) and patch incrementally (or call with `inspectOnly: true` first to inspect component IDs), passing `projectContext` to preserve project code conventions. If no `.pdftemplate` exists but existing PDF code exists (**Path B**), read that code, extract its structure + merge edits, and call `edit_template` with `sourceMode: "from_existing_code"`, `sourceCodePath`, and `projectContext` (keeping `.pdftemplate` in the same folder as the code or dedicated template folder, and tests in `projectLayout.testsFolder`).
+3. **Opt-In Share (`share_template`):** NEVER upload automatically. Ask *"Do you want to see a preview of the generated PDF or share this template with others?"* and call `share_template` (`mode: "preview"` or `"share"`) only if the user says yes. Never embed decryption passwords in URLs.
